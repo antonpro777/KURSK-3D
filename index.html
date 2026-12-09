@@ -47,7 +47,7 @@ for(const x of [-2.25,2.25]){cyl(world,x,2.8,-.1,.09,.09,24,steel,Math.PI/2);cyl
 for(let z=-11;z<12;z+=3){box(world,-2.73,2.9,z,.18,.12,.65,yellow);box(world,2.73,2.9,z,.18,.12,.65,yellow)}
 // Watertight bulkheads with circular dog-wheel details
 function hatch(z){const g=new THREE.Group();g.position.set(0,0,z);world.add(g);box(g,0,1.55,0,5.45,3.05,.22,steel);box(g,0,1.55,-.14,1.75,2.55,.16,dark);const ring=new THREE.Mesh(new THREE.TorusGeometry(.57,.09,12,32),yellow);ring.position.set(0,1.65,-.24);g.add(ring);cyl(g,0,1.65,-.23,.12,.12,.22,steel,Math.PI/2);for(let i=0;i<8;i++){let a=i*Math.PI/4;const h=cyl(g,Math.cos(a)*.72,1.65+Math.sin(a)*.72,-.23,.045,.045,.25,yellow,Math.PI/2);h.rotation.z=a}return g}
-hatch(-9.5);hatch(9.5);
+hatch(9.5);
 // side equipment cabinets and consoles
 for(let z=-8;z<=8;z+=4){for(const side of [-1,1]){let x=side*2.48;box(world,x,.95,z,.55,1.45,1.55,dark);box(world,x,.95,z-.79,.58,.08,.08,yellow);for(let i=0;i<4;i++){const lamp=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),i===0?red:glass);lamp.position.set(x-side*.29,1.35-i*.23,z-.15);world.add(lamp)}box(world,x-side*.3,1.95,z,.08,.42,.9,steel)}}
 // overhead lamps with pools of light
