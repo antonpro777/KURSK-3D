@@ -37,7 +37,7 @@ const steel=mat(0x34434a,.65,.72),dark=mat(0x17242a,.82,.45),floorMat=mat(0x2936
 const world=new THREE.Group();scene.add(world);
 function box(parent,x,y,z,w,h,d,material,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;parent.add(o);return o}
 function cyl(parent,x,y,z,r1,r2,len,material,rotX=0){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,len,16),material);o.position.set(x,y,z);o.rotation.x=rotX;o.castShadow=true;parent.add(o);return o}
-box(world,0,-.16,0,5.8,.32,25,floorMat);box(world,0,3.35,0,5.8,.28,25,dark);box(world,-2.9,1.6,0,.28,3.2,25,steel);box(world,2.9,1.6,0,.28,3.2,25,steel);
+// Structural shell is assembled from independently breakable plates below.
 for(let z=-12;z<=12;z+=2.5){for(const x of [-2.72,2.72]){cyl(world,x,1.6,z,.075,.075,3.05,steel);box(world,x===-2.72?-2.74:2.74,1.6,z,.1,2.9,.12,dark)}box(world,0,3.18,z,5.35,.09,.12,steel)}
 for(let z=-11;z<13;z+=1.25)box(world,0,.012,z,5.55,.025,.025,dark);
 for(const x of [-2.25,2.25]){cyl(world,x,2.8,-.1,.09,.09,24,steel,Math.PI/2);cyl(world,x,2.58,-.1,.045,.045,24,yellow,Math.PI/2)}
@@ -48,7 +48,7 @@ const warn=new THREE.PointLight(0xff3425,1.6,5);warn.position.set(0,2.5,-5);worl
 for(let z=-11;z<12;z+=4)box(world,-2.73,2.55,z,.035,.22,.55,red,false);
 for(let z of [-7,-1,5]){const wheel=new THREE.Mesh(new THREE.TorusGeometry(.22,.035,8,20),yellow);wheel.position.set(-2.48,1.65,z);wheel.rotation.y=Math.PI/2;world.add(wheel)}
 const doorGroup=new THREE.Group();doorGroup.position.set(0,0,-9.35);world.add(doorGroup);box(doorGroup,0,1.55,0,1.65,2.55,.13,steel);const doorRing=new THREE.Mesh(new THREE.TorusGeometry(.5,.075,10,28),yellow);doorRing.position.set(0,1.6,-.1);doorGroup.add(doorRing);
-const next=new THREE.Group();next.position.z=-10;world.add(next);box(next,0,-.16,-7,5.8,.32,15,floorMat);box(next,0,3.35,-7,5.8,.28,15,dark);box(next,-2.9,1.6,-7,.28,3.2,15,steel);box(next,2.9,1.6,-7,.28,3.2,15,steel);
+const next=new THREE.Group();next.position.z=-10;world.add(next);// The second compartment uses the same destructible modular shell.
 for(let z=-13;z<0;z+=2.5){for(let x of [-2.72,2.72])cyl(next,x,1.6,z,.07,.07,3,steel)}
 for(let z=-13;z<0;z+=4){box(next,0,3.12,z,5.3,.1,.12,steel);const l=new THREE.PointLight(0x9dbcc2,.9,6);l.position.set(0,2.9,z);next.add(l)}
 box(next,-1.8,1,-4,.95,1.4,1.2,dark);box(next,-1.8,1.73,-4,.9,.08,1.1,steel);box(next,-1.8,1.8,-4,.65,.025,.48,glass,false);const redLight=new THREE.PointLight(0xff3b2e,1.4,3);redLight.position.set(-1.8,2.15,-4);next.add(redLight);
@@ -59,12 +59,26 @@ function destructible(parent,x,y,z,w,h,d,kind='cabinet'){
  const body=box(g,0,0,0,w,h,d,breakMat);box(g,0,0,d*.51,w*.78,h*.72,.035,innerMat);
  for(let i=0;i<3;i++)box(g,-w*.25+i*w*.25,0,d*.535,.025,h*.56,.045,yellow);
  const light=new THREE.Mesh(new THREE.BoxGeometry(.09,.09,.05),glass);light.position.set(w*.32,h*.3,d*.54);g.add(light);
- g.userData={broken:false,kind};breakables.push(g);return g;
+ g.userData={broken:false,kind,size:[w,h,d],hp:kind==='structure'?3:1,maxHp:kind==='structure'?3:1};breakables.push(g);return g;
 }
 for(let z=-7;z<=8;z+=3.75){destructible(world,-2.48,1.05,z,.48,1.25,.72);destructible(world,2.48,1.05,z,.48,1.25,.72)}
 for(let z=-4;z<=8;z+=4)destructible(world,0,1.45,z,1.25,1.1,.16,'wall panel');
 for(let z=-12;z<=-1;z+=3.5){destructible(next,-2.48,1.05,z,.48,1.2,.72);destructible(next,2.48,1.05,z,.48,1.2,.72)}
 for(let z=-12;z<=-3;z+=4)destructible(next,0,1.45,z,1.25,1.1,.16,'wall panel');
+
+// Modular hull: floor, ceiling and bulkhead plates can all be damaged and collapse.
+function buildDestructibleShell(parent,centerZ,length){
+ const start=centerZ-length/2;
+ for(let z=start+0.8;z<centerZ+length/2;z+=1.6){
+  destructible(parent,0,-.16,z,5.55,.28,1.52,'structure');
+  destructible(parent,0,3.35,z,5.55,.25,1.52,'structure');
+  destructible(parent,-2.78,1.62,z,.22,3.12,1.52,'structure');
+  destructible(parent,2.78,1.62,z,.22,3.12,1.52,'structure');
+ }
+}
+buildDestructibleShell(world,0,25);
+buildDestructibleShell(next,-7,15);
+
 const keys={};let started=false,locked=false,flashOn=true,found=0,doorOpen=false,noteOpen=false,arcadeMode=false;
 const flashlight=new THREE.SpotLight(0xe2f4ff,5,19,Math.PI/7,.38,1.4);camera.add(flashlight);flashlight.position.set(0,0,0);flashlight.target.position.set(0,0,-1);camera.add(flashlight.target);scene.add(camera);
 const ray=new THREE.Raycaster();let current=null;const prompt=document.getElementById('prompt'),hud=document.getElementById('hud'),intro=document.getElementById('intro'),note=document.getElementById('note');
@@ -88,7 +102,26 @@ function makeMarker(pos){const m=new THREE.Mesh(new THREE.SphereGeometry(.22,8,8
 const markers=objects.map(o=>makeMarker(o.pos)),doorMarker=makeMarker(new THREE.Vector3(0,1.6,-8.8));
 function updateInteract(){current=null;let best=2.5;for(let i=0;i<markers.length;i++){if(i===0&&found>0||i===1&&found>1)continue;const d=camera.position.distanceTo(markers[i].position);if(d<best){ray.setFromCamera(new THREE.Vector2(0,0),camera);if(ray.ray.direction.dot(markers[i].position.clone().sub(camera.position).normalize())>.91){best=d;current={type:'note',index:i}}}}const dd=camera.position.distanceTo(doorMarker.position);if(!doorOpen&&dd<2.5&&camera.position.z>-10.5){ray.setFromCamera(new THREE.Vector2(0,0),camera);if(ray.ray.direction.dot(doorMarker.position.clone().sub(camera.position).normalize())>.91)current={type:'door'}}prompt.style.opacity=current?'1':'0';prompt.textContent=current?.type==='door'?'[ E ] ОТКРЫТЬ ЛЮК':'[ E ] ПРОЧИТАТЬ ЗАПИСЬ'}
 function sound(kind){try{const c=sound.ctx||(sound.ctx=new(window.AudioContext||window.webkitAudioContext)());if(c.state==='suspended')c.resume();const t=c.currentTime,o=c.createOscillator(),g=c.createGain(),filter=c.createBiquadFilter();o.connect(filter);filter.connect(g);g.connect(c.destination);filter.type='lowpass';filter.frequency.value=kind==='shot'?900:420;o.type=kind==='shot'?'sawtooth':'triangle';o.frequency.setValueAtTime(kind==='shot'?115:180,t);o.frequency.exponentialRampToValueAtTime(kind==='shot'?48:55,t+.16);g.gain.setValueAtTime(kind==='shot'?.075:.1,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.start(t);o.stop(t+.26)}catch(e){}}
-function breakObject(obj,point){if(obj.userData.broken)return;obj.userData.broken=true;obj.visible=false;const worldPos=new THREE.Vector3();obj.getWorldPosition(worldPos);const size=obj.userData.kind==='wall panel'?[1.25,1.1,.16]:[.48,1.25,.72];for(let i=0;i<18;i++){const shard=new THREE.Mesh(new THREE.BoxGeometry(size[0]*(.12+Math.random()*.22),size[1]*(.08+Math.random()*.2),size[2]*(.35+Math.random()*.7)),i%3===0?yellow:breakMat);shard.position.copy(worldPos).add(new THREE.Vector3((Math.random()-.5)*size[0],(Math.random()-.5)*size[1],(Math.random()-.5)*size[2]));shard.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);scene.add(shard);debris.push({mesh:shard,vel:new THREE.Vector3((Math.random()-.5)*3,Math.random()*3,(Math.random()-.5)*3),spin:new THREE.Vector3(Math.random()*5,Math.random()*5,Math.random()*5),life:3+Math.random()*2})}const spark=new THREE.PointLight(0xffb35c,2,3);spark.position.copy(point);scene.add(spark);setTimeout(()=>scene.remove(spark),140);sound('impact');shots++;if(shots%5===0)toast('ОБЪЕКТ РАЗРУШЕН')}
+function breakObject(obj,point){
+ if(obj.userData.broken)return;
+ obj.userData.hp--;
+ if(obj.userData.hp>0){toast('ПОВРЕЖДЕНИЕ КОНСТРУКЦИИ · '+obj.userData.hp+'/'+obj.userData.maxHp);sound('impact');return}
+ obj.userData.broken=true;obj.visible=false;
+ const worldPos=new THREE.Vector3();obj.getWorldPosition(worldPos);
+ const size=obj.userData.size||[.5,1,.5];
+ const count=obj.userData.kind==='structure'?26:18;
+ for(let i=0;i<count;i++){
+  const sx=Math.max(.055,size[0]*(.08+Math.random()*.22));
+  const sy=Math.max(.055,size[1]*(.08+Math.random()*.22));
+  const sz=Math.max(.055,size[2]*(.08+Math.random()*.22));
+  const shard=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),i%4===0?yellow:(i%3===0?dark:breakMat));
+  shard.position.copy(worldPos).add(new THREE.Vector3((Math.random()-.5)*size[0],(Math.random()-.5)*size[1],(Math.random()-.5)*size[2]));
+  shard.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);scene.add(shard);
+  debris.push({mesh:shard,vel:new THREE.Vector3((Math.random()-.5)*4,Math.random()*4+0.6,(Math.random()-.5)*4),spin:new THREE.Vector3(Math.random()*7,Math.random()*7,Math.random()*7),life:5+Math.random()*4});
+ }
+ const spark=new THREE.PointLight(0xffb35c,2.5,4);spark.position.copy(point);scene.add(spark);setTimeout(()=>scene.remove(spark),160);
+ sound('impact');shots++;if(obj.userData.kind==='structure')toast('СЕКЦИЯ КОРПУСА ОБРУШЕНА');else toast('ОБЪЕКТ РАЗРУШЕН');
+}
 function shoot(){if(!arcadeMode||!started||!locked)return;const now=performance.now();if(now-lastShot<105)return;lastShot=now;gunKick=.12;gun.userData.flash.intensity=2.8;setTimeout(()=>{if(gun)gun.userData.flash.intensity=0},55);sound('shot');ray.setFromCamera(new THREE.Vector2(0,0),camera);const hits=ray.intersectObjects(breakables.filter(o=>!o.userData.broken),true);if(hits.length){let p=hits[0].object;while(p.parent&&!p.userData.kind)p=p.parent;if(p.userData.kind)breakObject(p,hits[0].point)}}
 renderer.domElement.addEventListener('mousedown',e=>{if(!arcadeMode)return;if(e.button===0)fireHeld=true;if(e.button===2)aiming=true});renderer.domElement.addEventListener('mouseup',e=>{if(e.button===0)fireHeld=false;if(e.button===2)aiming=false});renderer.domElement.addEventListener('contextmenu',e=>{if(arcadeMode)e.preventDefault()});
 let prev=performance.now(),elapsed=0;const velocity=new THREE.Vector3();
