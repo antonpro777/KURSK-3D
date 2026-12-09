@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>КУРСК — Глубина</title>
+<meta name="description" content="Атмосферная 3D хоррор-игра о подводной лодке Курск.">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Oswald:wght@400;500;600&display=swap');
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02080c;color:#d9e5e8;font-family:'IBM Plex Mono',monospace}canvas{display:block}
+#intro{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 42%,rgba(20,54,66,.55),rgba(1,7,11,.97) 72%),repeating-linear-gradient(0deg,transparent 0 3px,rgba(160,210,220,.018) 4px 5px)}
+.panel{width:min(680px,90vw);padding:clamp(24px,5vw,58px);border:1px solid #42606a;background:rgba(3,13,18,.82);box-shadow:0 0 80px #000, inset 0 0 35px #10232b}
+.kicker{font-size:11px;letter-spacing:.28em;color:#82aab5}.title{font:600 clamp(48px,10vw,94px)/.9 Oswald,sans-serif;letter-spacing:.04em;margin:22px 0 12px;color:#e5edef}.title span{color:#80a8b3}.sub{color:#9aadb3;line-height:1.7;font-size:13px;max-width:520px}.meta{display:flex;gap:24px;margin:28px 0;color:#78929b;font-size:10px;letter-spacing:.12em;flex-wrap:wrap}.start{border:1px solid #9bbbc3;background:#c7d9dc;color:#071116;padding:15px 28px;font:600 13px 'IBM Plex Mono';letter-spacing:.13em;cursor:pointer;transition:.2s}.start:hover{background:#fff;box-shadow:0 0 25px #8bbbc8}.warning{margin-top:18px;font-size:10px;color:#627d86;line-height:1.6}
+#hud{position:fixed;inset:0;pointer-events:none;display:none}.top{position:absolute;top:22px;left:24px;right:24px;display:flex;justify-content:space-between;align-items:flex-start;text-shadow:0 2px 8px #000}.brand{font:500 19px Oswald;letter-spacing:.16em}.brand small{display:block;font:10px 'IBM Plex Mono';color:#87a4ac;letter-spacing:.16em;margin-top:4px}.depth{text-align:right;font-size:11px;color:#aac0c5;line-height:1.8}.depth b{font-size:19px;color:#e1ecee;font-weight:500}.bottom{position:absolute;bottom:24px;left:24px;right:24px;display:flex;justify-content:space-between;align-items:end}.objective{max-width:390px;padding:12px 16px;border-left:2px solid #8aaeb8;background:linear-gradient(90deg,rgba(5,18,23,.82),transparent);font-size:11px;line-height:1.7;color:#b8cbd0}.objective strong{display:block;color:#e2edef;font-size:10px;letter-spacing:.16em;margin-bottom:5px}.controls{font-size:9px;color:#90a8ae;text-align:right;line-height:2}.key{display:inline-block;border:1px solid #78939a;padding:0 5px;margin:0 2px;color:#dbe7e9}
+#prompt{position:absolute;left:50%;top:59%;transform:translate(-50%,-50%);font-size:11px;letter-spacing:.12em;color:#e0eff1;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .2s}
+#cross{position:absolute;left:50%;top:50%;width:5px;height:5px;border:1px solid rgba(225,245,248,.75);border-radius:50%;transform:translate(-50%,-50%);opacity:.55}
+#note{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,5,8,.78);z-index:8;padding:20px}.noteBox{max-width:540px;width:100%;padding:30px;border:1px solid #607c85;background:#07141a;box-shadow:0 0 60px #000}.noteBox h2{font:500 27px Oswald;letter-spacing:.1em;margin:0 0 18px}.noteBox p{font-size:13px;line-height:1.9;color:#b3c5ca}.close{margin-top:15px;background:transparent;border:1px solid #78949c;color:#d8e7e9;padding:10px 16px;font:11px 'IBM Plex Mono';cursor:pointer}
+#vignette{position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse,transparent 42%,rgba(0,4,8,.38) 100%)}#grain{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:.12;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E")}
+#toast{position:fixed;top:20%;left:50%;transform:translateX(-50%);font-size:11px;letter-spacing:.14em;color:#dcebed;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .5s;z-index:5;pointer-events:none}
+@media(max-width:600px){.top{top:14px;left:14px;right:14px}.bottom{left:14px;right:14px;bottom:14px}.controls{display:none}.objective{font-size:10px}.meta{gap:12px}}
+</style>
+</head>
+<body>
+<div id="intro"><div class="panel"><div class="kicker">СЕВЕРНЫЙ ЛЕДОВИТЫЙ ОКЕАН · 2000</div><div class="title">КУРСК<span> / ГЛУБИНА</span></div><div class="sub">Ты приходишь в себя в тёмном отсеке атомной подводной лодки. Аварийное питание ещё работает. Связи нет. Нужно понять, что произошло, и найти путь дальше.</div><div class="meta"><span>ОДИНОЧНОЕ ПРОХОЖДЕНИЕ</span><span>ВИД ОТ ПЕРВОГО ЛИЦА</span><span>3D · ХОРРОР</span></div><button class="start" id="start">НАЧАТЬ ПОГРУЖЕНИЕ →</button><div class="warning">Художественная игра, вдохновлённая историей АПЛ «Курск». Персонажи и события игрового сюжета вымышлены. Рекомендуются наушники.</div></div></div>
+<div id="hud"><div class="top"><div class="brand">КУРСК <small>СЕКТОР · ВНУТРЕННИЙ КОРПУС</small></div><div class="depth">ГЛУБИНА<br><b>108 м</b><br><span id="clock">02:17:04</span></div></div><div id="cross"></div><div id="prompt">[ E ] ОСМОТРЕТЬ</div><div class="bottom"><div class="objective"><strong>ТЕКУЩАЯ ЗАДАЧА</strong><span id="task">Осмотреть отсек и найти источник аварийного сигнала.</span></div><div class="controls"><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> ДВИЖЕНИЕ<br><span class="key">МЫШЬ</span> ОСМОТР · <span class="key">E</span> ВЗАИМОДЕЙСТВИЕ<br><span class="key">F</span> ФОНАРИК · <span class="key">ESC</span> ПАУЗА</div></div></div>
+<div id="note"><div class="noteBox"><div class="kicker">НАЙДЕННЫЙ ДОКУМЕНТ</div><h2 id="noteTitle"></h2><p id="noteText"></p><button class="close" id="closeNote">ЗАКРЫТЬ [ E ]</button></div></div>
+<div id="toast"></div><div id="vignette"></div><div id="grain"></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x06131a);scene.fog=new THREE.FogExp2(0x071820,.045);
+const camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.05,100);camera.position.set(0,1.65,5.2);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x8daab4,0x10191d,1.05));
+const mat=(c,r=.78,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const steel=mat(0x34434a,.65,.72),dark=mat(0x17242a,.82,.45),floorMat=mat(0x29363b,.88,.35),yellow=mat(0xb18a42,.75,.3),red=mat(0x9c2820,.65,.25),glass=new THREE.MeshStandardMaterial({color:0x8eb7bd,emissive:0x18343a,roughness:.25,metalness:.5});
+const world=new THREE.Group();scene.add(world);
+function box(parent,x,y,z,w,h,d,material,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;parent.add(o);return o}
+function cyl(parent,x,y,z,r1,r2,len,material,rotX=0){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,len,16),material);o.position.set(x,y,z);o.rotation.x=rotX;o.castShadow=true;parent.add(o);return o}
+// Main pressure-hull corridor
+box(world,0,-.16,0,5.8,.32,25,floorMat);box(world,0,3.35,0,5.8,.28,25,dark);
+box(world,-2.9,1.6,0,.28,3.2,25,steel);box(world,2.9,1.6,0,.28,3.2,25,steel);
+for(let z=-12;z<=12;z+=2.5){for(const x of [-2.72,2.72]){cyl(world,x,1.6,z,.075,.075,3.05,steel);box(world,x===-2.72?-2.74:2.74,1.6,z,.1,2.9,.12,dark)}box(world,0,3.18,z,5.35,.09,.12,steel)}
+// floor plates, cable trays, pipes
+for(let z=-11;z<13;z+=1.25){box(world,0,.012,z,5.55,.025,.025,dark)}
+for(const x of [-2.25,2.25]){cyl(world,x,2.8,-.1,.09,.09,24,steel,Math.PI/2);cyl(world,x,2.58,-.1,.045,.045,24,yellow,Math.PI/2)}
+for(let z=-11;z<12;z+=3){box(world,-2.73,2.9,z,.18,.12,.65,yellow);box(world,2.73,2.9,z,.18,.12,.65,yellow)}
+// Watertight bulkheads with circular dog-wheel details
+function hatch(z){const g=new THREE.Group();g.position.set(0,0,z);world.add(g);box(g,0,1.55,0,5.45,3.05,.22,steel);box(g,0,1.55,-.14,1.75,2.55,.16,dark);const ring=new THREE.Mesh(new THREE.TorusGeometry(.57,.09,12,32),yellow);ring.position.set(0,1.65,-.24);g.add(ring);cyl(g,0,1.65,-.23,.12,.12,.22,steel,Math.PI/2);for(let i=0;i<8;i++){let a=i*Math.PI/4;const h=cyl(g,Math.cos(a)*.72,1.65+Math.sin(a)*.72,-.23,.045,.045,.25,yellow,Math.PI/2);h.rotation.z=a}return g}
+hatch(-9.5);hatch(9.5);
+// side equipment cabinets and consoles
+for(let z=-8;z<=8;z+=4){for(const side of [-1,1]){let x=side*2.48;box(world,x,.95,z,.55,1.45,1.55,dark);box(world,x,.95,z-.79,.58,.08,.08,yellow);for(let i=0;i<4;i++){const lamp=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),i===0?red:glass);lamp.position.set(x-side*.29,1.35-i*.23,z-.15);world.add(lamp)}box(world,x-side*.3,1.95,z,.08,.42,.9,steel)}}
+// overhead lamps with pools of light
+const lamps=[];for(let z=-10;z<=10;z+=5){const l=new THREE.PointLight(z===0?0xb8d8dc:0x9ebec4,z===0?2.2:1.25,7,2);l.position.set(0,2.95,z);world.add(l);lamps.push(l);box(world,0,3.13,z,.8,.06,.34,glass,false)}
+// Warning lamps
+const warn=new THREE.PointLight(0xff3425,1.6,5);warn.position.set(0,2.5,-5);world.add(warn);
+for(let z=-11;z<12;z+=4){box(world,-2.73,2.55,z,.035,.22,.55,red,false)}
+// scattered handwheels and valves
+for(let z of [-7,-1,5]){const wheel=new THREE.Mesh(new THREE.TorusGeometry(.22,.035,8,20),yellow);wheel.position.set(-2.48,1.65,z);wheel.rotation.y=Math.PI/2;world.add(wheel);cyl(world,-2.48,1.65,z,.05,.05,.25,steel,Math.PI/2)}
+// Emergency floor lights
+for(let z=-10;z<11;z+=5){const l=new THREE.PointLight(0xd14a32,.45,3);l.position.set(-2.55,.25,z);world.add(l);box(world,-2.72,.18,z,.12,.09,.4,red,false)}
+// props: tool cases, loose cylinders
+for(let z of [-6,2,8]){box(world,1.92,.28,z,.65,.35,.8,dark);cyl(world,2.35,.42,z,.12,.12,.55,steel,Math.PI/2)}
+// Door at far end, opening interaction
+const doorGroup=new THREE.Group();doorGroup.position.set(0,0,-9.35);world.add(doorGroup);box(doorGroup,0,1.55,0,1.65,2.55,.13,steel);const doorRing=new THREE.Mesh(new THREE.TorusGeometry(.5,.075,10,28),yellow);doorRing.position.set(0,1.6,-.1);doorGroup.add(doorRing);for(let i=0;i<6;i++){let a=i*Math.PI/3;cyl(doorGroup,Math.cos(a)*.62,1.6+Math.sin(a)*.62,-.1,.045,.045,.18,yellow,Math.PI/2)}
+// A second compartment beyond hatch
+const next=new THREE.Group();next.position.z=-10;world.add(next);box(next,0,-.16,-7,5.8,.32,15,floorMat);box(next,0,3.35,-7,5.8,.28,15,dark);box(next,-2.9,1.6,-7,.28,3.2,15,steel);box(next,2.9,1.6,-7,.28,3.2,15,steel);
+for(let z=-13;z<0;z+=2.5){for(let x of [-2.72,2.72])cyl(next,x,1.6,z,.07,.07,3,steel)}
+for(let z=-13;z<0;z+=4){box(next,0,3.12,z,5.3,.1,.12,steel);const l=new THREE.PointLight(0x9dbcc2,.9,6);l.position.set(0,2.9,z);next.add(l)}
+// radio desk and log terminal in second room
+box(next,-1.8,1,-4,.95,1.4,1.2,dark);box(next,-1.8,1.73,-4,.9,.08,1.1,steel);box(next,-1.8,1.8,-4,.65,.025,.48,glass,false);for(let i=0;i<3;i++)cyl(next,-2.08+i*.27,1.9,-4,.055,.055,.08,yellow);
+const redLight=new THREE.PointLight(0xff3b2e,1.4,3);redLight.position.set(-1.8,2.15,-4);next.add(redLight);
+const objects=[
+ {pos:new THREE.Vector3(1.85,1.2,1.5),title:'БОРТОВОЙ ЖУРНАЛ',text:'Вахта завершена. Показания давления остаются стабильными. В центральном коридоре слышен низкий металлический гул. Источник звука установить не удалось.',task:'Найти проход в следующий отсек.'},
+ {pos:new THREE.Vector3(-1.8,1.9,-14),title:'РАДИОПЕРЕГОВОРЫ',text:'Запись обрывается помехами. На фоне слышен голос дежурного: «Проверьте аварийное питание. Повторяю: проверьте питание». Затем только шум.',task:'Осмотреть радиостанцию и изучить запись.'}
+];
+const keys={};let started=false,locked=false,flashOn=true,found=0,doorOpen=false,noteOpen=false;const flashlight=new THREE.SpotLight(0xe2f4ff,5,19,Math.PI/7,.38,1.4);camera.add(flashlight);flashlight.position.set(0,0,0);flashlight.target.position.set(0,0,-1);camera.add(flashlight.target);scene.add(camera);
+const ray=new THREE.Raycaster();let current=null;const prompt=document.getElementById('prompt'),hud=document.getElementById('hud'),intro=document.getElementById('intro'),note=document.getElementById('note');
+document.getElementById('start').onclick=()=>{started=true;intro.style.display='none';hud.style.display='block';renderer.domElement.requestPointerLock?.();toast('СИСТЕМА АВАРИЙНОГО ОСВЕЩЕНИЯ АКТИВНА')};
+document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
+document.addEventListener('mousemove',e=>{if(!locked||noteOpen)return;camera.rotation.order='YXZ';camera.rotation.y-=e.movementX*.0022;camera.rotation.x-=e.movementY*.0022;camera.rotation.x=Math.max(-1.45,Math.min(1.45,camera.rotation.x))});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF'&&started&&!noteOpen){flashOn=!flashOn;flashlight.visible=flashOn;toast(flashOn?'ФОНАРИК ВКЛЮЧЁН':'ФОНАРИК ВЫКЛЮЧЕН')}if(e.code==='KeyE'&&started){if(noteOpen){closeNote();return}interact()}if(e.code==='Escape'&&noteOpen)closeNote()});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.opacity=0,2600)}
+function closeNote(){noteOpen=false;note.style.display='none';if(started)renderer.domElement.requestPointerLock?.()}
+document.getElementById('closeNote').onclick=closeNote;
+function interact(){if(current?.type==='note'){const o=objects[current.index];document.getElementById('noteTitle').textContent=o.title;document.getElementById('noteText').textContent=o.text;note.style.display='grid';noteOpen=true;document.exitPointerLock?.();found++;document.getElementById('task').textContent=o.task;if(found===1)toast('ЗАПИСЬ СОХРАНЕНА В ЖУРНАЛ');return}if(current?.type==='door'&&!doorOpen){doorOpen=true;doorGroup.rotation.y=-Math.PI*.48;document.getElementById('task').textContent='Пройти через открытый люк и осмотреть радиостанцию.';toast('МЕХАНИЗМ ЛЮКА РАЗБЛОКИРОВАН');}}
+function makeMarker(pos){const m=new THREE.Mesh(new THREE.SphereGeometry(.22,8,8),new THREE.MeshBasicMaterial({visible:false}));m.position.copy(pos);scene.add(m);return m}
+const markers=objects.map(o=>makeMarker(o.pos));const doorMarker=makeMarker(new THREE.Vector3(0,1.6,-8.8));
+function updateInteract(){current=null;let best=2.5;for(let i=0;i<markers.length;i++){if(i===0&&found>0||i===1&&found>1)continue;const d=camera.position.distanceTo(markers[i].position);if(d<best){ray.setFromCamera(new THREE.Vector2(0,0),camera);if(ray.ray.direction.dot(markers[i].position.clone().sub(camera.position).normalize())>.91){best=d;current={type:'note',index:i}}}}const dd=camera.position.distanceTo(doorMarker.position);if(!doorOpen&&dd<2.5&&camera.position.z>-10.5){ray.setFromCamera(new THREE.Vector2(0,0),camera);if(ray.ray.direction.dot(doorMarker.position.clone().sub(camera.position).normalize())>.91){current={type:'door'};best=dd}}prompt.style.opacity=current?'1':'0';prompt.textContent=current?.type==='door'?'[ E ] ОТКРЫТЬ ЛЮК':'[ E ] ПРОЧИТАТЬ ЗАПИСЬ'}
+let prev=performance.now(),elapsed=0;const velocity=new THREE.Vector3();
+function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-prev)/1000,.04);prev=now;elapsed+=dt;if(started&&!noteOpen){const dir=new THREE.Vector3();if(keys.KeyW)dir.z-=1;if(keys.KeyS)dir.z+=1;if(keys.KeyA)dir.x-=1;if(keys.KeyD)dir.x+=1;dir.normalize().applyEuler(new THREE.Euler(0,camera.rotation.y,0));const speed=keys.ShiftLeft?3.6:2.35;velocity.lerp(dir.multiplyScalar(speed),Math.min(1,dt*8));let nx=camera.position.x+velocity.x*dt,nz=camera.position.z+velocity.z*dt;nx=THREE.MathUtils.clamp(nx,-2.35,2.35);nz=THREE.MathUtils.clamp(nz,-8.5,11.8);if(doorOpen&&nz<-8.5)nz=THREE.MathUtils.clamp(nz,-18,11.8);else nz=THREE.MathUtils.clamp(nz,-8.5,11.8);camera.position.x=nx;camera.position.z=nz;camera.position.y=1.65+Math.sin(elapsed*7)*.012;updateInteract()}
+warn.intensity=1.15+Math.sin(elapsed*5)*.55;lamps.forEach((l,i)=>{l.intensity=(i===1&&Math.sin(elapsed*3.1)>0.94)?0.25:(i===1?1.25:1.05)});renderer.render(scene,camera)}
+requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
+</script>
+</body></html>
