@@ -31,9 +31,9 @@ import * as THREE from 'three';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x06131a);scene.fog=new THREE.FogExp2(0x071820,.035);
 const camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.05,100);camera.position.set(0,1.65,5.2);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0x8daab4,0x10191d,1.05));
+scene.add(new THREE.HemisphereLight(0x8a3434,0x160607,0.72));
 const mat=(c,r=.78,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const steel=mat(0x34434a,.65,.72),dark=mat(0x17242a,.82,.45),floorMat=mat(0x29363b,.88,.35),yellow=mat(0xb18a42,.75,.3),red=mat(0x9c2820,.65,.25),glass=new THREE.MeshStandardMaterial({color:0x8eb7bd,emissive:0x18343a,roughness:.25,metalness:.5});
+const steel=mat(0x344047,.65,.72),dark=mat(0x172024,.82,.45),floorMat=mat(0x293033,.88,.35),yellow=mat(0xb18a42,.75,.3),red=mat(0x9c2820,.65,.25),glass=new THREE.MeshStandardMaterial({color:0xff7770,emissive:0x8e0808,emissiveIntensity:1.35,roughness:.25,metalness:.35});
 const world=new THREE.Group();scene.add(world);
 function box(parent,x,y,z,w,h,d,material,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;parent.add(o);return o}
 function cyl(parent,x,y,z,r1,r2,len,material,rotX=0){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,len,16),material);o.position.set(x,y,z);o.rotation.x=rotX;o.castShadow=true;parent.add(o);return o}
@@ -42,15 +42,54 @@ for(let z=-12;z<=12;z+=2.5){for(const x of [-2.72,2.72]){cyl(world,x,1.6,z,.075,
 for(let z=-11;z<13;z+=1.25)box(world,0,.012,z,5.55,.025,.025,dark);
 for(const x of [-2.25,2.25]){cyl(world,x,2.8,-.1,.09,.09,24,steel,Math.PI/2);cyl(world,x,2.58,-.1,.045,.045,24,yellow,Math.PI/2)}
 for(let z=-11;z<12;z+=3){box(world,-2.73,2.9,z,.18,.12,.65,yellow);box(world,2.73,2.9,z,.18,.12,.65,yellow)}
-function hatch(z){const g=new THREE.Group();g.position.set(0,0,z);world.add(g);box(g,0,1.55,0,5.45,3.05,.22,steel);box(g,0,1.55,-.14,1.75,2.55,.16,dark);const ring=new THREE.Mesh(new THREE.TorusGeometry(.57,.09,12,32),yellow);ring.position.set(0,1.65,-.24);g.add(ring);cyl(g,0,1.65,-.23,.12,.12,.22,steel,Math.PI/2);return g}hatch(9.5);
-const lamps=[];for(let z=-10;z<=10;z+=5){const l=new THREE.PointLight(0x9ebec4,1.25,7,2);l.position.set(0,2.95,z);world.add(l);lamps.push(l);box(world,0,3.13,z,.8,.06,.34,glass,false)}
-const warn=new THREE.PointLight(0xff3425,1.6,5);warn.position.set(0,2.5,-5);world.add(warn);
+function buildRoundHatch(parent,z,scale=1){
+ const g=new THREE.Group();g.position.set(0,0,z);parent.add(g);
+ const radius=.92*scale, y=1.58;
+ box(g,0,y,0,5.45,3.05,.24,steel);
+ box(g,0,y,-.14,2.12*scale,2.72*scale,.14,dark);
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(radius,.105*scale,14,48),yellow);
+ rim.position.set(0,y,-.245);g.add(rim);
+ const gasket=new THREE.Mesh(new THREE.TorusGeometry(radius-.13*scale,.035*scale,10,48),dark);
+ gasket.position.set(0,y,-.25);g.add(gasket);
+ const plate=new THREE.Mesh(new THREE.CylinderGeometry(radius-.16*scale,radius-.16*scale,.13*scale,48),steel);
+ plate.rotation.x=Math.PI/2;plate.position.set(0,y,-.27);plate.castShadow=true;g.add(plate);
+ const inner=new THREE.Mesh(new THREE.CylinderGeometry(radius-.28*scale,radius-.28*scale,.025*scale,48),dark);
+ inner.rotation.x=Math.PI/2;inner.position.set(0,y,-.35);g.add(inner);
+ // Heavy radial locking dogs and visible perimeter bolts.
+ for(let i=0;i<12;i++){
+  const a=i*Math.PI/6,x=Math.cos(a)*radius*.88,zp=-.34+Math.sin(a)*radius*.88;
+  const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.045*scale,.045*scale,.07*scale,10),yellow);
+  bolt.rotation.x=Math.PI/2;bolt.position.set(x,y+Math.sin(a)*radius*.88,zp);g.add(bolt);
+  const dog=box(g,Math.cos(a)*radius*.72,y+Math.sin(a)*radius*.72,-.39,.24*scale,.075*scale,.09*scale,steel);
+  dog.rotation.z=a;
+ }
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.15*scale,.15*scale,.16*scale,20),yellow);
+ hub.rotation.x=Math.PI/2;hub.position.set(0,y,-.43);g.add(hub);
+ const spokes=new THREE.Group();spokes.position.set(0,y,-.49);g.add(spokes);
+ for(let i=0;i<6;i++){const a=i*Math.PI/3;const h=box(spokes,Math.cos(a)*.28*scale,Math.sin(a)*.28*scale,0,.58*scale,.055*scale,.055*scale,yellow);h.rotation.z=a}
+ const handle=new THREE.Mesh(new THREE.TorusGeometry(.34*scale,.035*scale,8,28),yellow);handle.position.set(0,y,-.5);spokes.add(handle);
+ // Hinge blocks and a small red pressure indicator.
+ for(const yy of [y-.42*scale,y+.42*scale]){box(g,-radius-.12*scale,yy,-.2,.22*scale,.2*scale,.28*scale,steel);cyl(g,-radius-.12*scale,yy,-.2,.055*scale,.055*scale,.28*scale,yellow,Math.PI/2)}
+ box(g,radius+.19*scale,y+.48*scale,-.3,.12*scale,.18*scale,.06*scale,red);
+ return g;
+}
+buildRoundHatch(world,9.5,1);
+const lamps=[];for(let z=-10;z<=10;z+=5){const l=new THREE.PointLight(0xff2525,1.8,8,2);l.position.set(0,2.95,z);world.add(l);lamps.push(l);box(world,0,3.13,z,.8,.06,.34,glass,false)}
+const warn=new THREE.PointLight(0xff1010,2.1,6);warn.position.set(0,2.5,-5);world.add(warn);
 for(let z=-11;z<12;z+=4)box(world,-2.73,2.55,z,.035,.22,.55,red,false);
 for(let z of [-7,-1,5]){const wheel=new THREE.Mesh(new THREE.TorusGeometry(.22,.035,8,20),yellow);wheel.position.set(-2.48,1.65,z);wheel.rotation.y=Math.PI/2;world.add(wheel)}
-const doorGroup=new THREE.Group();doorGroup.position.set(0,0,-9.35);world.add(doorGroup);box(doorGroup,0,1.55,0,1.65,2.55,.13,steel);const doorRing=new THREE.Mesh(new THREE.TorusGeometry(.5,.075,10,28),yellow);doorRing.position.set(0,1.6,-.1);doorGroup.add(doorRing);
+const doorGroup=new THREE.Group();doorGroup.position.set(0,0,-9.35);world.add(doorGroup);
+const doorFrame=new THREE.Mesh(new THREE.TorusGeometry(.91,.13,14,48),yellow);doorFrame.position.set(0,1.58,-.1);doorGroup.add(doorFrame);
+const doorSeal=new THREE.Mesh(new THREE.TorusGeometry(.77,.045,10,48),dark);doorSeal.position.set(0,1.58,-.19);doorGroup.add(doorSeal);
+const doorPlate=new THREE.Mesh(new THREE.CylinderGeometry(.78,.78,.2,48),steel);doorPlate.rotation.x=Math.PI/2;doorPlate.position.set(0,1.58,-.2);doorGroup.add(doorPlate);
+const doorInner=new THREE.Mesh(new THREE.CylinderGeometry(.64,.64,.025,48),dark);doorInner.rotation.x=Math.PI/2;doorInner.position.set(0,1.58,-.315);doorGroup.add(doorInner);
+const doorHub=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.13,20),yellow);doorHub.rotation.x=Math.PI/2;doorHub.position.set(0,1.58,-.39);doorGroup.add(doorHub);
+for(let i=0;i<8;i++){const a=i*Math.PI/4;const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.065,10),yellow);bolt.rotation.x=Math.PI/2;bolt.position.set(Math.cos(a)*.83,1.58+Math.sin(a)*.83,-.34);doorGroup.add(bolt);const bar=box(doorGroup,Math.cos(a)*.39,1.58+Math.sin(a)*.39,-.405,.43,.055,.055,yellow);bar.rotation.z=a}
+const doorWheel=new THREE.Mesh(new THREE.TorusGeometry(.31,.035,8,28),yellow);doorWheel.position.set(0,1.58,-.43);doorGroup.add(doorWheel);
+for(const y of [1.12,2.04]){box(doorGroup,-1.02,y,-.05,.2,.22,.34,steel);cyl(doorGroup,-1.02,y,-.05,.06,.06,.3,yellow,Math.PI/2)}
 const next=new THREE.Group();next.position.z=-10;world.add(next);// The second compartment uses the same destructible modular shell.
 for(let z=-13;z<0;z+=2.5){for(let x of [-2.72,2.72])cyl(next,x,1.6,z,.07,.07,3,steel)}
-for(let z=-13;z<0;z+=4){box(next,0,3.12,z,5.3,.1,.12,steel);const l=new THREE.PointLight(0x9dbcc2,.9,6);l.position.set(0,2.9,z);next.add(l)}
+for(let z=-13;z<0;z+=4){box(next,0,3.12,z,5.3,.1,.12,steel);const l=new THREE.PointLight(0xff2929,1.35,7);l.position.set(0,2.9,z);next.add(l)}
 box(next,-1.8,1,-4,.95,1.4,1.2,dark);box(next,-1.8,1.73,-4,.9,.08,1.1,steel);box(next,-1.8,1.8,-4,.65,.025,.48,glass,false);const redLight=new THREE.PointLight(0xff3b2e,1.4,3);redLight.position.set(-1.8,2.15,-4);next.add(redLight);
 // Interactive breakable equipment and wall panels; debris is purely cosmetic game physics.
 const breakables=[],debris=[];const breakMat=mat(0x46545a,.72,.58),innerMat=mat(0x1b252a,.9,.25);
@@ -80,7 +119,7 @@ buildDestructibleShell(world,0,25);
 buildDestructibleShell(next,-7,15);
 
 const keys={};let started=false,locked=false,flashOn=true,found=0,doorOpen=false,noteOpen=false,arcadeMode=false;
-const flashlight=new THREE.SpotLight(0xe2f4ff,5,19,Math.PI/7,.38,1.4);camera.add(flashlight);flashlight.position.set(0,0,0);flashlight.target.position.set(0,0,-1);camera.add(flashlight.target);scene.add(camera);
+const flashlight=new THREE.SpotLight(0xffb0a0,4.2,17,Math.PI/7,.38,1.4);camera.add(flashlight);flashlight.position.set(0,0,0);flashlight.target.position.set(0,0,-1);camera.add(flashlight.target);scene.add(camera);
 const ray=new THREE.Raycaster();let current=null;const prompt=document.getElementById('prompt'),hud=document.getElementById('hud'),intro=document.getElementById('intro'),note=document.getElementById('note');
 const objects=[{pos:new THREE.Vector3(1.85,1.2,1.5),title:'БОРТОВОЙ ЖУРНАЛ',text:'Вахта завершена. Показания давления остаются стабильными. В центральном коридоре слышен низкий металлический гул.',task:'Найти проход в следующий отсек.'},{pos:new THREE.Vector3(-1.8,1.9,-14),title:'РАДИОПЕРЕГОВОРЫ',text:'Запись обрывается помехами. На фоне слышен голос дежурного: «Проверьте аварийное питание». Затем только шум.',task:'Осмотреть радиостанцию.'}];
 function toast(t){const el=document.getElementById('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.opacity=0,2200)}
@@ -129,7 +168,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-prev
  if(arcadeMode&&started&&gun){gunTime+=dt;gun.position.y=-.32+Math.sin(gunTime*7)*.009;gun.position.x=.34+Math.sin(gunTime*3.5)*.006;gun.position.z=-.62+gunKick;gunKick=Math.max(0,gunKick-dt*.9);camera.fov=THREE.MathUtils.lerp(camera.fov,aiming?58:74,Math.min(1,dt*10));camera.updateProjectionMatrix();if(fireHeld)shoot()}
  if(started&&!noteOpen){const dir=new THREE.Vector3();if(keys.KeyW)dir.z-=1;if(keys.KeyS)dir.z+=1;if(keys.KeyA)dir.x-=1;if(keys.KeyD)dir.x+=1;dir.normalize().applyEuler(new THREE.Euler(0,camera.rotation.y,0));const speed=keys.ShiftLeft?4.2:2.8;velocity.lerp(dir.multiplyScalar(speed),Math.min(1,dt*8));let nx=camera.position.x+velocity.x*dt,nz=camera.position.z+velocity.z*dt;nx=THREE.MathUtils.clamp(nx,-2.35,2.35);nz=arcadeMode?THREE.MathUtils.clamp(nz,-18.5,11.8):THREE.MathUtils.clamp(nz,doorOpen?-18.5:-8.5,11.8);camera.position.x=nx;camera.position.z=nz;camera.position.y=1.65+Math.sin(elapsed*7)*.012;if(!arcadeMode)updateInteract()}
  for(let i=debris.length-1;i>=0;i--){const d=debris[i];d.life-=dt;d.vel.y-=dt*4;d.mesh.position.addScaledVector(d.vel,dt);d.mesh.rotation.x+=d.spin.x*dt;d.mesh.rotation.y+=d.spin.y*dt;d.mesh.rotation.z+=d.spin.z*dt;if(d.mesh.position.y<.12){d.mesh.position.y=.12;d.vel.y=Math.abs(d.vel.y)*.22;d.vel.x*=.72;d.vel.z*=.72}if(d.life<=0){scene.remove(d.mesh);debris.splice(i,1)}}
- warn.intensity=1.15+Math.sin(elapsed*5)*.55;lamps.forEach((l,i)=>l.intensity=(i===1&&Math.sin(elapsed*3.1)>.94)?.25:1.15);renderer.render(scene,camera)}
+ warn.intensity=1.7+Math.sin(elapsed*5)*.65;lamps.forEach((l,i)=>l.intensity=(i===1&&Math.sin(elapsed*3.1)>.94)?.35:1.65);renderer.render(scene,camera)}
 requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))});
 </script>
